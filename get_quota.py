@@ -17,6 +17,7 @@ import context_report
 CATALOG_PATH = Path.home() / ".gemini" / "config" / "plugins" / "desktop-context" / "sidecars" / "context" / ".data" / "model-catalog.json"
 CONV_DIR = Path.home() / ".gemini" / "antigravity" / "conversations"
 ACTIVE_STATE_PATH = Path(tempfile.gettempdir()) / "agy_ring_active.json"
+MAX_CONTEXT_TOKENS = 512_000
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -226,7 +227,8 @@ def get_context_info(ports, token, opener):
             catalog_entry = json.loads(CATALOG_PATH.read_text(encoding="utf-8")).get(context_report.model_id(gen)) or {}
         except OSError:
             pass
-    limit = int(catalog_entry.get("maxTokens") or 0) or context_report.context_limit(gen)
+    raw_limit = int(catalog_entry.get("maxTokens") or 0) or context_report.context_limit(gen)
+    limit = min(raw_limit, MAX_CONTEXT_TOKENS)
     st = context_report.collect_stats(steps, gen, limit)
     used_pct = round(min(100.0, context_report.pct(st["total"], limit)), 1)
     return {

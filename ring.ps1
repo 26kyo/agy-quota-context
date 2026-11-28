@@ -421,12 +421,22 @@ public static class WinZ {
     public const uint MOD_CONTROL = 0x0002;
     public const uint MOD_NOREPEAT = 0x4000;
     public const int WM_HOTKEY = 0x0312;
+    public const int GWL_EXSTYLE = -20;
+    public const int WS_EX_TOOLWINDOW = 0x00000080;
+    public const int WS_EX_APPWINDOW = 0x00040000;
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+    [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+    [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+    public static void HideFromAltTab(IntPtr hwnd) {
+        if (hwnd == IntPtr.Zero) return;
+        int ex = GetWindowLong(hwnd, GWL_EXSTYLE);
+        SetWindowLong(hwnd, GWL_EXSTYLE, (ex | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
+    }
 
     public static event Action HotkeyPressed;
     public static void AttachHotkey(IntPtr hwnd) {
@@ -515,12 +525,16 @@ $timer.Start()
 
 $script:tipOwnerBound = $false
 $win.add_Loaded({
+    [WinZ]::HideFromAltTab((New-Object System.Windows.Interop.WindowInteropHelper $win).Handle)
     if (-not $script:tipOwnerBound) {
         $tip.Owner = $win
         $script:tipOwnerBound = $true
     }
 })
 $script:hkHwnd = (New-Object System.Windows.Interop.WindowInteropHelper $win).EnsureHandle()
+[WinZ]::HideFromAltTab($script:hkHwnd)
+$tipInitHwnd = (New-Object System.Windows.Interop.WindowInteropHelper $tip).EnsureHandle()
+[WinZ]::HideFromAltTab($tipInitHwnd)
 [WinZ]::AttachHotkey($script:hkHwnd)
 [WinZ]::add_HotkeyPressed({
     if (-not $win.IsVisible) { return }

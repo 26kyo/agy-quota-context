@@ -73,8 +73,8 @@ Windows 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的：
   "a": null,
   "aReset": "",
   "ctx": 34.2,
-  "ctxUsed": "358k",
-  "ctxLimit": "1.0M",
+  "ctxUsed": "175k",
+  "ctxLimit": "512k",
   "ctxTitle": "会话标题"
 }
 ```
