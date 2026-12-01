@@ -133,18 +133,19 @@ def ls_post(ports, token, method, payload, opener):
         "Connect-Protocol-Version": "1",
         "X-Codeium-Csrf-Token": token,
     }
-    for port in ports:
-        req = urllib.request.Request(
-            f"https://127.0.0.1:{port}/exa.language_server_pb.LanguageServerService/{method}",
-            data=body,
-            headers=headers,
-            method="POST",
-        )
-        try:
-            with opener.open(req, timeout=2) as resp:
-                return json.loads(resp.read().decode())
-        except Exception:
-            continue
+    for scheme in ("https", "http"):
+        for port in ports:
+            req = urllib.request.Request(
+                f"{scheme}://127.0.0.1:{port}/exa.language_server_pb.LanguageServerService/{method}",
+                data=body,
+                headers=headers,
+                method="POST",
+            )
+            try:
+                with opener.open(req, timeout=6) as resp:
+                    return json.loads(resp.read().decode())
+            except Exception:
+                continue
     return None
 
 
