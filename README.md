@@ -99,6 +99,7 @@ Windows 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的：
 | `AGY · 未找到 Python 3` | 纯 Windows 模式下未检测到可用的 Python 3（Windows Store 假占位符会被自动跳过）。安装 Python 3 并加入 `PATH`（或启用 `py` 启动器）。 |
 | `AGY · AGY 未运行` | Antigravity 未启动；或 WSL 模式下 `wsl -l -v` 的默认发行版（带 `*`）不是运行 AGY 的发行版（执行 `wsl -s <Distro>`）。 |
 | 纯 Windows 下 `language_server` 已运行但仍报 `AGY 未运行` | 权限不匹配：若 Antigravity 以管理员身份运行，非管理员进程读不到其命令行参数；需以同等权限启动 `start-ring.vbs` 或改用普通权限运行 Antigravity。 |
+| `AGY · 连接失败`（常见于换号重启后） | 刚切换账号或重启 AGY 时，本地 `language_server` 尚未完成 OAuth 刷新或首次拉取上游配额耗时较长。`get_quota.py` 已将单次请求超时从 `2s` 放宽至 `6s` 并补充 HTTP 回退；若刚重启仍短暂提示，发一条对话唤醒会话或等待 15s 自动刷新即可恢复。 |
 | 悬浮球不显示 | 仅在 Antigravity 主窗口可见且未最小化时显示；查看同目录 `ring.log` 获取实时状态。 |
 
 ---
