@@ -1,12 +1,12 @@
 # agy-quota-context
 
-Windows 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的：
+Windows / macOS 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的：
 
 - **三环配额**：5 小时 / 每周 / 额外额度剩余及重置时间
 - **当前会话上下文占用**：已用 / 上限 / 百分比
 - **当前会话名称**：确认上下文计算对象正确
-- **全局热键 `Ctrl + Alt + Q`**：立即刷新并弹出详情气泡（4 秒自动收回，再按一次立即收回）
-- **纯 Windows / Windows + WSL 自动识别**：同一套脚本开箱即用，无需手动切换模式
+- **全局热键 `Ctrl + Alt + Q`（macOS 为 `Ctrl + Option + Q`）**：立即刷新并弹出详情气泡（4 秒自动收回，再按一次立即收回）
+- **多环境自动识别**：同一套脚本开箱即用，自动识别纯 Windows、Windows + WSL 与 macOS
 
 ---
 
@@ -32,9 +32,11 @@ Windows 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的：
 | :--- | :--- |
 | `start-ring.vbs` | 隐藏终端窗口启动 `ring.ps1` |
 | `ring.ps1` | Windows WPF 悬浮球 UI、窗口置顶跟随、`Ctrl+Alt+Q` 热键、自动选路调用 `get_quota.py` |
-| `get_quota.py` | 跨平台数据抓取器（Windows 用 CIM + `netstat`；Linux/WSL 用 `/proc` + `ss`），输出单行 JSON |
+| `get_quota.py` | 跨平台数据抓取器（Windows 用 CIM + `netstat`；Linux/WSL 用 `/proc` + `ss`；macOS 用 `ps` + `lsof`），输出单行 JSON |
 | `context_report.py` | 只读解析 `~/.gemini/antigravity/conversations/*.db` 计算上下文 token 占用 |
 | `ring.ico` | 可选桌面快捷方式图标 |
+| `macos/ring.swift` | macOS 原生 Swift (AppKit + Carbon) 悬浮球 UI、`Ctrl + Option + Q` 热键、自动跟随 Antigravity 显隐 |
+| `macos/start-ring.sh` | macOS 一键编译并后台启动 `agy-ring` |
 
 ### 3. 安装与验收步骤（PowerShell）
 
@@ -87,7 +89,7 @@ Windows 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的：
 | 字段 | 说明 |
 | :--- | :--- |
 | `ok` | `true` / `false` |
-| `mode` | 实际抓取环境：`windows` / `wsl` / `linux` |
+| `mode` | 实际抓取环境：`windows` / `wsl` / `linux` / `macos` |
 | `h` / `hReset` | 5 小时配额剩余百分比与本地重置时间 |
 | `w` / `wReset` | 每周配额剩余百分比与本地重置时间（为空时 UI 回退显示 `a` / `aReset`） |
 | `ctx` / `ctxUsed` / `ctxLimit` / `ctxTitle` | 当前活跃会话上下文百分比、已用/上限 token、会话标题（可选，读取失败不影响配额显示） |
@@ -121,10 +123,23 @@ wscript.exe start-ring.vbs
 
 ---
 
+### macOS 安装与启动
+
+需要 macOS 自带 `python3` 与 Xcode Command Line Tools（首次编译需 `swiftc`，若未安装可执行 `xcode-select --install`）：
+
+```bash
+git clone https://github.com/26kyo/agy-quota-context.git ~/agy-quota-context
+cd ~/agy-quota-context
+python3 -B get_quota.py    # 先确认返回 {"ok": true, "mode": "macos", ...}
+bash macos/start-ring.sh   # 首次自动编译 macos/agy-ring 并后台启动
+```
+
+---
+
 ## 日常使用与快捷键
 
 - **移动位置**：右键悬浮球 → 取消勾选 **锁定位置** → 拖动到顺手的位置 → 再勾回 **锁定位置**（坐标保存在同目录 `pos.txt`）
-- **查看详情 / 快捷键刷新**：鼠标移上悬浮球，或按全局快捷键 **`Ctrl + Alt + Q`**（立即刷新并弹出详情，4 秒自动收回）
+- **查看详情 / 快捷键刷新**：鼠标移上悬浮球，或按全局快捷键 **`Ctrl + Alt + Q`**（macOS 为 **`Ctrl + Option + Q`**，立即刷新并弹出详情，4 秒自动收回）
 - **立即刷新 / 退出**：右键悬浮球 → **立即刷新** / **退出**
 
 ### 创建桌面快捷方式（可选，方便固定到任务栏）

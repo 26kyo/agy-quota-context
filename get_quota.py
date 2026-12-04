@@ -24,6 +24,8 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 def detect_mode():
     if os.name == "nt":
         return "windows"
+    if sys.platform == "darwin":
+        return "macos"
     try:
         if "microsoft" in Path("/proc/version").read_text(encoding="utf-8", errors="ignore").lower():
             return "wsl"
@@ -120,9 +122,59 @@ def _find_ls_target_linux():
     return [], None
 
 
+def _find_ls_target_macos():
+    try:
+        ps_out = subprocess.check_output(
+            ["ps", "-axww", "-o", "pid=,command="],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return [], None
+
+    for line in ps_out.splitlines():
+        line = line.strip()
+        if not line or "language_server" not in line:
+            continue
+        parts = line.split(None, 1)
+        if len(parts) < 2:
+            continue
+        pid, cmd = parts
+        try:
+            lsof_out = subprocess.check_output(
+                ["lsof", "-nP", "-a", "-p", pid, "-iTCP", "-sTCP:LISTEN"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            continue
+        ports = re.findall(r"(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)\s+\(LISTEN\)", lsof_out)
+        if not ports:
+            continue
+        m = re.search(r"--csrf_token(?:=|\s+)([^\s\"']+)", cmd)
+        token = m.group(1) if m else None
+        if not token:
+            try:
+                env_out = subprocess.check_output(
+                    ["ps", "eww", "-p", pid, "-o", "command="],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                )
+                em = re.search(r"(?:^|\s)ANTIGRAVITY_(?:SERVER_)?CSRF_TOKEN=([^\s]+)", env_out)
+                if em:
+                    token = em.group(1)
+            except (OSError, subprocess.CalledProcessError):
+                pass
+        if token:
+            return ports, token
+    return [], None
+
+
 def find_ls_target():
     if os.name == "nt":
         return _find_ls_target_windows()
+    if sys.platform == "darwin":
+        return _find_ls_target_macos()
     return _find_ls_target_linux()
 
 
