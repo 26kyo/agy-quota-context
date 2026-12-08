@@ -32,7 +32,7 @@ Windows / macOS 桌面悬浮小球，实时显示 Antigravity (AGY) 桌面端的
 | :--- | :--- |
 | `start-ring.vbs` | 隐藏终端窗口启动 `ring.ps1` |
 | `ring.ps1` | Windows WPF 悬浮球 UI、窗口置顶跟随、`Ctrl+Alt+Q` 热键、自动选路调用 `get_quota.py` |
-| `get_quota.py` | 跨平台数据抓取器（Windows 用 CIM + `netstat`；Linux/WSL 用 `/proc` + `ss`；macOS 用 `ps` + `lsof`），输出单行 JSON |
+| `get_quota.py` | 跨平台数据抓取器（优先读 `~/.gemini/antigravity/daemon/hub_*.json`，回退各平台进程/端口探测），输出单行 JSON |
 | `context_report.py` | 只读解析 `~/.gemini/antigravity/conversations/*.db` 计算上下文 token 占用 |
 | `ring.ico` | 可选桌面快捷方式图标 |
 | `macos/ring.swift` | macOS 原生 Swift (AppKit + Carbon) 悬浮球 UI、`Ctrl + Option + Q` 热键、自动跟随 Antigravity 显隐 |

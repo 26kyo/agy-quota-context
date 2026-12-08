@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import re
+import socket
 import ssl
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from pathlib import Path
 import context_report
 
 CATALOG_PATH = Path.home() / ".gemini" / "config" / "plugins" / "desktop-context" / "sidecars" / "context" / ".data" / "model-catalog.json"
+DAEMON_DIR = Path.home() / ".gemini" / "antigravity" / "daemon"
 CONV_DIR = Path.home() / ".gemini" / "antigravity" / "conversations"
 ACTIVE_STATE_PATH = Path(tempfile.gettempdir()) / "agy_ring_active.json"
 MAX_CONTEXT_TOKENS = 512_000
@@ -170,7 +172,70 @@ def _find_ls_target_macos():
     return [], None
 
 
+def _is_pid_alive(pid):
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            k32 = ctypes.windll.kernel32
+            handle = k32.OpenProcess(0x1000, False, pid)
+            if not handle:
+                return False
+            try:
+                code = ctypes.c_ulong()
+                return bool(k32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+            finally:
+                k32.CloseHandle(handle)
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _port_open(port):
+    try:
+        with socket.create_connection(("127.0.0.1", int(port)), timeout=0.2):
+            return True
+    except OSError:
+        return False
+
+
+def _find_ls_target_daemon():
+    if not DAEMON_DIR.is_dir():
+        return [], None
+    try:
+        files = sorted(DAEMON_DIR.glob("hub_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return [], None
+    for path in files:
+        try:
+            info = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        token = info.get("csrfToken")
+        pid = info.get("pid")
+        if not token or not _is_pid_alive(pid):
+            continue
+        raw_ports = [p for p in (info.get("httpsPort"), info.get("httpPort")) if isinstance(p, int) and p > 0]
+        live_ports = [str(p) for p in raw_ports if _port_open(p)]
+        if live_ports:
+            return live_ports, token
+    return [], None
+
+
 def find_ls_target():
+    ports, token = _find_ls_target_daemon()
+    if ports:
+        return ports, token
     if os.name == "nt":
         return _find_ls_target_windows()
     if sys.platform == "darwin":
